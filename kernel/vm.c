@@ -143,8 +143,39 @@ walkaddr(pagetable_t pagetable, uint64 va)
 
 #if defined(LAB_PGTBL) || defined(SOL_MMAP) || defined(SOL_COW)
 void
+vmhelper(pagetable_t pagetable, int level, uint64 vir){
+  // 512 ptes zy el freewalk
+  for(int i=0;i<512;i++){
+    pte_t pte=pagetable[i];
+    uint64 newvir;
+    if((pte&PTE_V)!=0){
+      switch(level){
+        case 2:
+        printf(" ..");
+        break;
+        case 1:
+        printf(" .. ..");
+        break;
+        case 0:
+        printf(" .. .. ..");
+        break;
+      }
+      newvir=vir|(uint64)i<<PXSHIFT(level);
+      printf("%p: ", (void*)newvir);
+      uint64 currpa=PTE2PA(pte);
+      printf("pte %p pa %p\n", (void *)pte,(void *)currpa);
+      if((pte&PTE_V)&&(pte&(PTE_R|PTE_W|PTE_X))==0){
+        uint64 child=PTE2PA(pte);
+        vmhelper((pagetable_t)child,level-1,newvir);
+      }
+    }
+  }
+}
+void
 vmprint(pagetable_t pagetable) {
   // your code here
+  printf("page table %p\n", pagetable);
+  vmhelper(pagetable,2,0);
 }
 #endif
 
